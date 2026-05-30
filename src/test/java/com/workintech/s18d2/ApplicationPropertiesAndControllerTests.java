@@ -16,6 +16,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +55,7 @@ class ApplicationPropertiesAndControllerTests {
         sampleFruit = new Fruit();
         sampleFruit.setId(1L);
         sampleFruit.setName("Apple");
-        sampleFruit.setPrice(20.0);
+        sampleFruit.setPrice(BigDecimal.valueOf(20.0));
         sampleFruit.setFruitType(FruitType.SWEET);
     }
     @Test
@@ -114,7 +115,7 @@ class ApplicationPropertiesAndControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(sampleFruit)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name", is("Apple")));
+                .andExpect(jsonPath("$.data.name", is("Apple")));
     }
 
     @Test

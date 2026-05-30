@@ -1,16 +1,15 @@
 package com.workintech.s18d2;
 
 import com.workintech.s18d2.entity.Fruit;
+import com.workintech.s18d2.dao.FruitRepository;
 import com.workintech.s18d2.entity.FruitType;
 import com.workintech.s18d2.entity.Vegetable;
 import com.workintech.s18d2.exceptions.PlantException;
-import com.workintech.s18d2.repository.FruitRepository;
 import com.workintech.s18d2.services.FruitServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @ExtendWith(ResultAnalyzer.class)
 class MainTest {
+
     @Autowired
     private TestEntityManager entityManager;
 
@@ -41,24 +42,20 @@ class MainTest {
     @Mock
     private FruitRepository mockFruitRepository;
 
-
-
     private FruitServiceImpl fruitService;
-
     private Fruit sampleFruitForFruitServiceTest;
 
     @BeforeEach
     void setup() {
-
         Fruit apple = new Fruit();
         apple.setName("Apple");
-        apple.setPrice(15.0);
+        apple.setPrice(BigDecimal.valueOf(15.0));
         apple.setFruitType(FruitType.SWEET);
         entityManager.persist(apple);
 
         Fruit lemon = new Fruit();
         lemon.setName("Lemon");
-        lemon.setPrice(25.0);
+        lemon.setPrice(BigDecimal.valueOf(25.0));
         lemon.setFruitType(FruitType.SOUR);
         entityManager.persist(lemon);
 
@@ -67,6 +64,8 @@ class MainTest {
         sampleFruitForFruitServiceTest = new Fruit();
         sampleFruitForFruitServiceTest.setId(1L);
         sampleFruitForFruitServiceTest.setName("Apple");
+        sampleFruitForFruitServiceTest.setPrice(BigDecimal.valueOf(15.0));
+        sampleFruitForFruitServiceTest.setFruitType(FruitType.SWEET);
 
         fruitService = new FruitServiceImpl(mockFruitRepository);
     }
@@ -77,26 +76,26 @@ class MainTest {
         Fruit fruit = new Fruit();
         fruit.setId(1L);
         fruit.setName("Apple");
-        fruit.setPrice(15.0);
+        fruit.setPrice(BigDecimal.valueOf(15.0));
         fruit.setFruitType(FruitType.SWEET);
 
         assertEquals(1L, fruit.getId());
         assertEquals("Apple", fruit.getName());
-        assertEquals(15.0, fruit.getPrice());
+        assertEquals(BigDecimal.valueOf(15.0), fruit.getPrice());
         assertEquals(FruitType.SWEET, fruit.getFruitType());
     }
 
     @Test
     @DisplayName("Enum should contain expected values")
     void enumShouldContainExpectedValues() {
-        assertTrue(FruitType.valueOf("SWEET") == FruitType.SWEET);
-        assertTrue(FruitType.valueOf("SOUR") == FruitType.SOUR);
+        assertEquals(FruitType.SWEET, FruitType.valueOf("SWEET"));
+        assertEquals(FruitType.SOUR, FruitType.valueOf("SOUR"));
     }
 
     @Test
     @DisplayName("FruitType Enum should contain exact number of values")
     void enumShouldContainExactNumberOfValues() {
-        assertTrue(FruitType.values().length == 2);
+        assertEquals(2, FruitType.values().length);
     }
 
     @Test
@@ -105,14 +104,13 @@ class MainTest {
         Vegetable vegetable = new Vegetable();
         vegetable.setId(2L);
         vegetable.setName("Carrot");
-        vegetable.setPrice(20.0);
+        vegetable.setPrice(BigDecimal.valueOf(20.0));
         vegetable.setGrownOnTree(false);
 
         assertEquals(2L, vegetable.getId());
         assertEquals("Carrot", vegetable.getName());
-        assertEquals(20.0, vegetable.getPrice());
+        assertEquals(BigDecimal.valueOf(20.0), vegetable.getPrice());
         assertFalse(vegetable.isGrownOnTree());
-
 
         vegetable.setGrownOnTree(true);
         assertTrue(vegetable.isGrownOnTree());
@@ -123,7 +121,7 @@ class MainTest {
     void testGetByPriceDesc() {
         List<Fruit> fruits = fruitRepository.getByPriceDesc();
         assertEquals(2, fruits.size());
-        assertTrue(fruits.get(0).getPrice() >= fruits.get(1).getPrice());
+        assertTrue(fruits.get(0).getPrice().compareTo(fruits.get(1).getPrice()) >= 0);
     }
 
     @Test
@@ -131,7 +129,7 @@ class MainTest {
     void testGetByPriceAsc() {
         List<Fruit> fruits = fruitRepository.getByPriceAsc();
         assertEquals(2, fruits.size());
-        assertTrue(fruits.get(0).getPrice() <= fruits.get(1).getPrice());
+        assertTrue(fruits.get(0).getPrice().compareTo(fruits.get(1).getPrice()) <= 0);
     }
 
     @Test
@@ -164,7 +162,8 @@ class MainTest {
     @Test
     @DisplayName("FruitService::getAll() should return all fruits")
     void testGetByPriceAscFruitService() {
-        when(mockFruitRepository.getByPriceAsc()).thenReturn(Arrays.asList(sampleFruitForFruitServiceTest));
+        when(mockFruitRepository.getByPriceAsc())
+                .thenReturn(Arrays.asList(sampleFruitForFruitServiceTest));
 
         List<Fruit> fruits = fruitService.getByPriceAsc();
 
@@ -187,7 +186,6 @@ class MainTest {
     @DisplayName("FruitService::delete() should return the deleted fruit")
     void testDeleteFruitService() {
         when(mockFruitRepository.findById(anyLong())).thenReturn(Optional.of(sampleFruitForFruitServiceTest));
-        doNothing().when(mockFruitRepository).delete(any(Fruit.class));
 
         Fruit deletedFruit = fruitService.delete(1L);
 
@@ -198,7 +196,8 @@ class MainTest {
     @Test
     @DisplayName("FruitService::searchByName() should return fruits with the given name")
     void testSearchByNameFruitService() {
-        when(mockFruitRepository.searchByName(anyString())).thenReturn(Arrays.asList(sampleFruitForFruitServiceTest));
+        when(mockFruitRepository.searchByName(anyString()))
+                .thenReturn(Arrays.asList(sampleFruitForFruitServiceTest));
 
         List<Fruit> fruits = fruitService.searchByName("Apple");
 
@@ -206,7 +205,4 @@ class MainTest {
         assertEquals(1, fruits.size());
         assertEquals(sampleFruitForFruitServiceTest.getName(), fruits.get(0).getName());
     }
-
-
-
 }
